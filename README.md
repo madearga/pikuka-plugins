@@ -11,21 +11,24 @@ Tiga plugin untuk Pi Roam 1.10.0:
 
 Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0) dan Node `>=26.15.1`. Plugin tidak punya dependensi runtime.
 
+Instalasi dari sumber Git juga memerlukan `git` dan `npm` yang dapat dijalankan oleh proses server Pi Roam, karena Pi
+Roam menjalankan `npm install` untuk repo plugin.
+
 ## Instalasi
 
 Dari GitHub, ketiga plugin dipasang sekaligus sebagai satu sumber plugin Pi Roam:
 
 ```sh
-pi-roam plugin install git:github.com/madearga/pikuka --yes
+pi-roam plugin install git:github.com/madearga/pikuka-plugins --yes
 ```
 
 Untuk pin ke satu commit, tambahkan SHA 40 karakter:
 
 ```sh
-pi-roam plugin install git:github.com/madearga/pikuka@<sha-40-hex> --yes
+pi-roam plugin install git:github.com/madearga/pikuka-plugins@<sha-40-hex> --yes
 ```
 
-Lewat UI: buka halaman **Plugins**, tambahkan sumber plugin dengan isi `git:github.com/madearga/pikuka`, tinjau
+Lewat UI: buka halaman **Plugins**, tambahkan sumber plugin dengan isi `git:github.com/madearga/pikuka-plugins`, tinjau
 preview, lalu tekan **Apply**.
 
 Atau salin folder plugin secara manual ke folder plugin Pi (misalnya `~/.config/pi/server/default/plugins/`), lalu

@@ -6,11 +6,13 @@ Memori lintas sesi untuk Pi Roam, dibatasi menurut tempat (workspace): Pi, works
 
 Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0) dan Node `>=26.15.1`. Plugin tidak punya dependensi runtime.
 
+Instalasi dari sumber Git memerlukan `git` dan `npm` yang dapat dijalankan oleh proses server Pi Roam (Pi Roam menjalankan `npm install` untuk repo plugin).
+
 ```sh
-pi-roam plugin install git:github.com/madearga/pikuka --yes
+pi-roam plugin install git:github.com/madearga/pikuka-plugins --yes
 ```
 
-Atau lewat halaman **Plugins**: tambahkan sumber plugin `git:github.com/madearga/pikuka`, tinjau, lalu **Apply**.
+Atau lewat halaman **Plugins**: tambahkan sumber plugin `git:github.com/madearga/pikuka-plugins`, tinjau, lalu **Apply**.
 Nama plugin: `pikuka.memory`. Nonaktifkan/aktifkan dengan sakelar di halaman **Plugins** atau
 `pi-roam plugin off|on pikuka.memory`.
 

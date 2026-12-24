@@ -59,16 +59,19 @@ jaringan, atau data Pi yang hidup.
 
 ## Instalasi
 
-Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0) dan Node `>=26.15.1`. Tidak perlu `npm install` untuk memakai
-plugin (tidak ada dependensi runtime; hanya modul bawaan Pi Roam dan Node).
+Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0) dan Node `>=26.15.1`. Plugin tidak punya dependensi runtime
+(hanya modul bawaan Pi Roam dan Node), jadi tidak perlu `npm install` untuk memakainya.
+
+Instalasi dari sumber Git memerlukan `git` dan `npm` yang dapat dijalankan oleh proses server Pi Roam, karena Pi
+Roam menjalankan `npm install` untuk repo plugin.
 
 Pasang dari repo Pikuka (berisi ketiga plugin):
 
 ```sh
-pi-roam plugin install git:github.com/madearga/pikuka --yes
+pi-roam plugin install git:github.com/madearga/pikuka-plugins --yes
 ```
 
-Atau lewat halaman **Plugins**: tambahkan sumber plugin `git:github.com/madearga/pikuka`, tinjau, lalu **Apply**.
+Atau lewat halaman **Plugins**: tambahkan sumber plugin `git:github.com/madearga/pikuka-plugins`, tinjau, lalu **Apply**.
 Untuk memasang folder plugin ini saja secara manual:
 
 1. Salin folder plugin ke root plugin Pi, misalnya ke Pi bernama `default`:
