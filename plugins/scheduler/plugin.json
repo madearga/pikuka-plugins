@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "pikuka.scheduler",
+	"version": "0.1.0",
+	"title": "Scheduler",
+	"description": "One-shot alarms bound to a session: schedule a wake-up message, list and cancel alarms; the alarm fires into its conversation at the due time.",
+	"icon": "calendar_month",
+	"default": "on"
+}

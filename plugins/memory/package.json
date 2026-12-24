@@ -1,0 +1,21 @@
+{
+	"name": "pikuka-memory",
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"check": "pi-roam plugin check .",
+		"test": "sh test/run.sh"
+	}
+}

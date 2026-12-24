@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "pikuka.memory",
+	"version": "0.1.0",
+	"title": "Pikuka Memory",
+	"description": "Lessons per place (everywhere, project, session) that agents propose and only an Editor's approval writes; approved lessons join the prompt of the sessions that hold them.",
+	"icon": "memory"
+}

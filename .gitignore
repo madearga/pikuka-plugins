@@ -1,0 +1,4 @@
+node_modules/
+docs/
+tests/recall/
+.DS_Store

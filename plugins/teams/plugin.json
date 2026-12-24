@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "pikuka.teams",
+	"version": "0.1.0",
+	"title": "Team Orchestrator",
+	"description": "A lead agent starts directed workers with their own model and thinking level; their results return automatically."
+}

@@ -1,0 +1,7 @@
+{
+	"name": "pikuka",
+	"private": true,
+	"chord": {
+		"plugins": ["plugins/*"]
+	}
+}

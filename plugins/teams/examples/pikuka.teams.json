@@ -1,0 +1,4 @@
+{
+	"models": ["provider-id/faux-thinking", "provider-id/faux"],
+	"stallSeconds": 120
+}
