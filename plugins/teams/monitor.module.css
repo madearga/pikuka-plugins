@@ -1,0 +1,158 @@
+/* The Pikuka Monitor (monitor.tsx): the lead's card and its workers' cards in a session's side view.
+ * Elanor's semantic tokens only, so the native light and dark themes hold; rows wrap on a narrow pane
+ * and every control is a real button (a finger's target on touch, a focus halo for the keyboard). */
+
+.monitor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	min-inline-size: 0;
+	padding: var(--semantic-dimension-space-padding-small);
+	overflow-y: auto;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.sectionTitle {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.sectionTitle svg {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.count {
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--semantic-font-weight-ui-regular);
+}
+
+.workers {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	min-inline-size: 0;
+}
+
+.cardHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.name {
+	overflow: hidden;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.stateWord {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: nowrap;
+}
+
+/* The states that need the reader first: a failure in the negative colour. */
+.stateWord[data-pikuka-state="failed"] {
+	color: var(--semantic-color-text-negative);
+}
+
+.meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	min-inline-size: 0;
+}
+
+.detail {
+	color: var(--semantic-color-text-secondary);
+}
+
+.place {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.failed {
+	margin: 0;
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-tertiary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.empty {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The way into a worker: a quiet text button, a finger's height on touch, Elanor's focus halo. */
+.open {
+	align-self: start;
+	min-block-size: var(--semantic-dimension-size-small);
+	margin: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	padding-block: var(--semantic-dimension-space-control-padding-block-small);
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-x-small);
+	background: var(--semantic-color-background-fill-ghost-neutral);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.open:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.open:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+@media (pointer: coarse) {
+	.open {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}

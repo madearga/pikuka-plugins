@@ -1,6 +1,6 @@
 # Pikuka
 
-Tiga plugin untuk Pi Roam 1.10.0:
+Tiga plugin untuk Pi Roam 1.10.0 dan 1.11.0:
 
 - [`pikuka.teams`](plugins/teams/README.md) — Team Orchestrator: lead menjalankan worker terarah dengan model dan
   tingkat berpikir sendiri; hasil worker kembali otomatis dan membangunkan lead.
@@ -9,7 +9,7 @@ Tiga plugin untuk Pi Roam 1.10.0:
 - [`pikuka.scheduler`](plugins/scheduler/README.md) — alarm one-shot terikat sesi: jadwalkan pesan wake-up, lihat
   daftar, dan batalkan.
 
-Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0) dan Node `>=26.15.1`. Plugin tidak punya dependensi runtime.
+Persyaratan: Pi Roam `^1.10.0` (diuji pada 1.10.0 dan 1.11.0) dan Node `>=26.15.1`. Plugin tidak punya dependensi runtime.
 
 Instalasi dari sumber Git juga memerlukan `git` dan `npm` yang dapat dijalankan oleh proses server Pi Roam, karena Pi
 Roam menjalankan `npm install` untuk repo plugin.

@@ -19,6 +19,7 @@ import {
 	opt,
 	str,
 	unknown,
+	until,
 } from "@earendil-works/pi-roam/v1";
 import type { ToolExecutionApi } from "@earendil-works/pi-roam/v1/worker";
 import {
@@ -29,6 +30,7 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TeamToolsKind } from "./contract.ts";
+import { isQuotaExhaustion, nextInChain, parseChain, resumeNote, type ChainEntry } from "./fallback.ts";
 
 const SUBAGENTS = "pi__subagents__tools";
 const SESSION_CONFIG = "pi__sessions__session__config";
@@ -38,8 +40,8 @@ const MARKER_KIND = "pikuka.teams.worktree";
 const TEMP_PREFIX = "pikuka-teams-";
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*$/;
 
-/** One team configuration read at a call: `models` empty means no allowlist (all models the session offers). */
-type TeamsConfig = { models: string[]; stallSeconds: number };
+/** One team configuration read at a call: `models` empty means no allowlist; `fallback` empty means it is off. */
+type TeamsConfig = { models: string[]; stallSeconds: number; fallback: ChainEntry[] };
 
 /** Reads the optional team config; invalid JSON or fields fail closed. */
 function loadConfig(): TeamsConfig {
@@ -76,7 +78,23 @@ function loadConfig(): TeamsConfig {
 	if (typeof rawStall !== "number" || !Number.isFinite(rawStall) || rawStall <= 0 || rawStall > 3600) {
 		throw invalid("args", "pikuka.teams: stallSeconds must be a number from 1 to 3600");
 	}
-	return { models, stallSeconds: rawStall };
+	const envChain = process.env.PIKUKA_TEAMS_FALLBACK_CHAIN;
+	const rawChain =
+		envChain !== undefined
+			? envChain.split(",").map((s) => s.trim()).filter((s) => s !== "")
+			: file.fallbackChain;
+	let fallback: ChainEntry[] = [];
+	if (rawChain !== undefined) {
+		if (!Array.isArray(rawChain) || !rawChain.every((m) => typeof m === "string" && m.length > 0)) {
+			throw invalid("args", 'pikuka.teams: "fallbackChain" in config must be an array of non-empty strings');
+		}
+		try {
+			fallback = parseChain(rawChain as string[]);
+		} catch (error) {
+			throw invalid("args", `pikuka.teams: ${(error as Error).message}`);
+		}
+	}
+	return { models, stallSeconds: rawStall, fallback };
 }
 
 /** Whether `provider/model` is allowed by `models` (exact `provider/model`, exact model id, or `*`). */
@@ -335,6 +353,9 @@ const startedInfo = new Map<
 	}
 >();
 
+/** The last quota fallback this process performed per worker; `at` gates a repeat before the resume is seen to start. */
+const lastFallback = new Map<string, { to: ChainEntry; at: number }>();
+
 /** Records observation of `state`; `activity` marks a new start or send and resets the observation clock. */
 function observe(name: string, state: string, activity = false): { state: string; since: number } {
 	const prior = observations.get(name);
@@ -533,7 +554,7 @@ const TeamOutput = obj(
 );
 
 const TeamArgs = obj({
-	action: oneOf("start", "send", "list", "status", "stop", "release", "accept"),
+	action: oneOf("start", "send", "list", "status", "stop", "release", "accept", "fallback"),
 	name: opt(str({ min: 1, max: 200 })),
 	task: opt(str({ min: 1 })),
 	message: opt(str({ min: 1 })),
@@ -545,20 +566,25 @@ const TeamArgs = obj({
 });
 
 /** The `team` tool (`pikuka__teams__tools__team`), acting through native subagent tools. */
-function teamTool(_objects: SessionObjects) {
+function teamTool(objects: SessionObjects) {
 	return defineTool({
 		name: "team",
 		description:
 			"Team Orchestrator: start a directed worker and let its result return to you automatically (no polling).\n" +
 			'actions: start { name, task, provider?, model?, thinking?, worktree? } | send { name, message } | ' +
-			"list | status { name } | stop { name } | accept { name } | release { name, confirm: name }.\n" +
+			"list | status { name } | stop { name } | accept { name } | release { name, confirm: name } | " +
+			"fallback { name }.\n" +
 			"`model` is `provider/model` or a model id with `provider`; `thinking` defaults to off. " +
 			"`worktree: true` runs the worker in its own detached git worktree on the same machine; fail-closed if " +
 			"it cannot be created. `status` reports `stallWarning` only when this process has observed state working " +
 			"longer than stallSeconds; it is a warning, not proof of a stall. `accept` records finished worker result " +
 			"and preserves committed work on a branch without merging, checking out, or deleting; it is agent-recorded " +
 			"evidence, not human approval. `release` removes a clean team worktree only when `confirm` equals the " +
-			"worker name, the worker is not working, and no unpreserved commits or extra files would be lost.",
+			"worker name, the worker is not working, and no unpreserved commits or extra files would be lost. " +
+			"`fallback` resumes a FAILED worker on the next model of the configured chain, only when its failure " +
+			"text is a verified provider quota/usage-limit exhaustion (never on a stop, a non-quota error, or an " +
+			"in-flight run); the chain is opt-in config, every model it moves to is checked against the allowlist, " +
+			"and one resume is sent per verified failure.",
 		scope: "main",
 		parameters: TeamArgs,
 		structuredOutputSchema: TeamOutput,
@@ -884,6 +910,98 @@ function teamTool(_objects: SessionObjects) {
 						integration:
 							`Worker commits are preserved on branch ${branch}; the worktree was kept and no checked-out branch ` +
 							`was changed. To integrate, choose explicitly: git merge ${branch} or git cherry-pick <sha>.`,
+					});
+				}
+				case "fallback": {
+					if (args.name === undefined) throw invalid("args", "pikuka.teams: fallback needs `name`");
+					const name = checkedName(args.name);
+					const chain = cfg.fallback;
+					if (chain.length === 0) {
+						throw invalid(
+							"args",
+							"pikuka.teams: no fallback chain is configured (fallbackChain or PIKUKA_TEAMS_FALLBACK_CHAIN); " +
+								"the fallback is opt-in",
+						);
+					}
+					// Both reads are the subagents plugin's own answers: the row carries the live model and the newest
+					// entry's time, `answer` the run's end and its failure text.
+					// The agent thing's own list carries each worker's live model and its newest entry's time
+					// (`lastActivityAt`): what the progress gate below reads.
+					const rows = (await until(objects.agent.subagents, () => true, context)).rows;
+					const row = rows.find((a) => a.name === name);
+					if (row === undefined) {
+						throw invalid("args", `pikuka.teams: no worker is named ${name} (see list)`);
+					}
+					const answer = (await sub("answer", { name })) as { state?: string; text?: string };
+					const state = answer.state ?? (row.run.kind === "busy" ? "working" : row.run.kind);
+					if (state === "working") {
+						throw invalid(
+							"args",
+							`pikuka.teams: ${name} is working; its run is still in flight and its outcome uncertain, ` +
+								"so nothing is switched — call fallback only after a run ends",
+						);
+					}
+					if (state === "stopped") {
+						throw invalid(
+							"args",
+							`pikuka.teams: ${name} was stopped (a person's stop); fallback never overrides a stop`,
+						);
+					}
+					if (state !== "failed") {
+						throw invalid("args", `pikuka.teams: ${name} is ${state}; nothing failed to fall back from`);
+					}
+					const prior = lastFallback.get(name);
+					if (prior !== undefined && row.lastActivityAt <= prior.at) {
+						throw invalid(
+							"args",
+							`pikuka.teams: a fallback to ${prior.to.provider}/${prior.to.model} was already sent to ${name} ` +
+								"and its resume has not been seen to start (no newer conversation activity), so this failure " +
+								"may be the old one; wait until the worker runs or finishes, then call fallback again",
+						);
+					}
+					if (!isQuotaExhaustion(answer.text)) {
+						throw invalid(
+							"args",
+							`pikuka.teams: ${name}'s failure is not a verified quota/usage-limit exhaustion ` +
+								`(${JSON.stringify(answer.text ?? "")}); nothing switched`,
+						);
+					}
+					const current = row.model ?? startedInfo.get(name)?.model ?? undefined;
+					const step = nextInChain(chain, current);
+					if (step === undefined) {
+						throw invalid(
+							"args",
+							current === undefined
+								? `pikuka.teams: ${name} has no own model, so it has no place in the fallback chain`
+								: `pikuka.teams: ${name}'s model ${current.provider}/${current.model} is the chain's last entry ` +
+										"(or not in it); the chain is exhausted or does not cover this worker — resume it by hand",
+						);
+					}
+					if (!allowed(cfg.models, step.next.provider, step.next.model)) {
+						throw invalid(
+							"args",
+							`pikuka.teams: the next fallback model ${step.next.provider}/${step.next.model} is not allowed by ` +
+								`the allowlist (${cfg.models.join(", ")}); add it there first, or resume by hand`,
+						);
+					}
+					const to = { provider: step.next.provider, model: step.next.model, thinking: current?.thinking ?? "off" };
+					await sub("update", { name, model: to });
+					// The update commits before this send is queued, and the run ended, so the resumed run reads the new
+					// model (the pick/send race the docs name applies only to a request already in flight).
+					await sub("send", { to: name, message: resumeNote(to) });
+					lastFallback.set(name, { to, at: Date.now() });
+					observe(name, "working", true);
+					return answered({
+						action: "fallback",
+						name,
+						resumed: true,
+						fromModel: current,
+						model: to,
+						attemptsLeft: chain.length - 1 - (step.index + 1),
+						note:
+							`Verified quota/usage-limit failure; switched ${current!.provider}/${current!.model} -> ` +
+							`${to.provider}/${to.model} and sent one resume. The report of the resumed run arrives as usual; ` +
+								"if it fails on quota again, call fallback once more.",
 					});
 				}
 			}

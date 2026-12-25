@@ -1,0 +1,62 @@
+// The teams plugin's page texts: the Pikuka Monitor's words (English and Indonesian).
+
+import { teamsPlugin } from "./plugin.ts";
+
+export const messages = teamsPlugin.messages({
+	en: {
+		monitorTitle: "Pikuka Monitor",
+		leadTitle: "Lead",
+		workersTitle: "Workers",
+		workerCount: (count: number) => `${count} worker${count === 1 ? "" : "s"}`,
+		noWorkers: "No workers yet. The lead starts them with its team tool.",
+		loading: "Loading…",
+		// A conversation's run, by its reported state (`RunState`); "finished" is the run's own end,
+		// never a claim about the task's success.
+		stateWorking: "Working",
+		stateStarting: "Starting",
+		stateFinished: "Finished",
+		stateFailed: "Failed",
+		stateStopped: "Stopped",
+		finishedNote: "Run ended (idle); its report is in the conversation.",
+		failedBy: (reason: string) => `Failed: ${reason}`,
+		stoppedNote: "Stopped before it answered.",
+		// What a busy conversation does now (`Step`).
+		stepThinking: "thinking",
+		stepTools: (names: readonly string[]) => `tools: ${names.join(", ")}`,
+		stepCompacting: "compacting",
+		stepWorking: "working",
+		rounds: (count: number) => `${count} tool round${count === 1 ? "" : "s"}`,
+		// Where the worker works (`location.folder`); the Teams worktree's own temp prefix marks one.
+		worktree: "worktree",
+		folder: "folder",
+		open: (name: string) => `Open ${name}'s conversation`,
+		monitorOpen: "Open the Pikuka Monitor",
+		noOpener: "This view cannot open a worker's conversation.",
+	},
+	id: {
+		monitorTitle: "Pikuka Monitor",
+		leadTitle: "Lead",
+		workersTitle: "Worker",
+		workerCount: (count: number) => `${count} worker`,
+		noWorkers: "Belum ada worker. Lead memulainya lewat tool team.",
+		loading: "Memuat…",
+		stateWorking: "Berjalan",
+		stateStarting: "Memulai",
+		stateFinished: "Selesai",
+		stateFailed: "Gagal",
+		stateStopped: "Dihentikan",
+		finishedNote: "Run berakhir (idle); laporannya ada di percakapan worker.",
+		failedBy: (reason: string) => `Gagal: ${reason}`,
+		stoppedNote: "Dihentikan sebelum menjawab.",
+		stepThinking: "berpikir",
+		stepTools: (names: readonly string[]) => `alat: ${names.join(", ")}`,
+		stepCompacting: "memadatkan",
+		stepWorking: "bekerja",
+		rounds: (count: number) => `${count} ronde alat`,
+		worktree: "worktree",
+		folder: "folder",
+		open: (name: string) => `Buka percakapan ${name}`,
+		monitorOpen: "Buka Pikuka Monitor",
+		noOpener: "Tampilan ini tidak bisa membuka percakapan worker.",
+	},
+});

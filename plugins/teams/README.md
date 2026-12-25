@@ -8,12 +8,80 @@ Lead tetap bebas, dan jawaban worker kembali otomatis lalu membangunkan lead yan
 
 Plugin ini membungkus subagent bawaan Pi Roam (`pi__subagents__tools__*`), bukan mesin baru.
 
+## Monitor (`pikuka.teams.monitor`)
+
+Monitor adalah side-part bawaan plugin ini: panel web untuk melihat lead + worker secara hidup, tanpa kontrol
+mutasi (baca saja). Buka dari halaman coding sebuah sesi lead lewat menu **+** (item `Pikuka Monitor`) atau langsung
+di `~side/pikuka.teams.monitor`.
+
+Yang ditampilkan:
+
+- Kartu lead: nama, status run (`RunState` saja — tidak pernah menduga dari idle), model.
+- Kartu per worker: nama, status `Berjalan/Selesai/Dihentikan/Gagal` dari API, model, tugas/progress singkat,
+  penanda `worktree: <nama>` bila folder worker diawali `pikuka-teams-`, tombol **Buka** ke percakapan worker
+  (kontrol bawaan host).
+- Semua berubah hidup lewat hold reaktif (`useSessionAgent` + `useSessionModels`) — tanpa refresh, tanpa polling.
+- Aksesibilitas: setiap kartu bisa difokus, `Ctrl/Cmd+M` fokus ke monitor, aria-live mengumumkan perubahan status;
+  tema mengikuti token Elanor (light/dark otomatis).
+
+Batasan: hanya membaca; tidak ada tombol start/stop; status gagal hanya muncul bila API melaporkannya.
+
+## Fallback kuota (`team fallback`)
+
+Saat worker GAGAL karena kuota/limit pemakaian provider yang terverifikasi, lead dapat melanjutkan worker yang
+SAMA di model berikutnya dari chain yang dipilih eksplisit (opt-in), dengan satu panggilan:
+
+```jsonc
+{ "action": "fallback", "name": "worker-1" }
+```
+
+Yang dilakukan tool: baca status terakhir worker (`answer`), verifikasi teks kegagalan, cari posisi model kini
+di chain, pindah ke model berikutnya lewat `pi__subagents__tools__update`, lalu kirim SATU pesan resume ke
+percakapan worker yang sama. Laporan run berikutnya kembali ke lead seperti biasa; jika gagal kuota lagi,
+panggil `fallback` sekali lagi untuk naik ke model berikutnya.
+
+Mengaktifkan chain (tanpa chain, `fallback` selalu menolak). Lewat env atau file config
+(`PIKUKA_TEAMS_CONFIG`), urutan = urutan pemakaian, format `provider/model` sesuai katalog Roam (id model
+harus benar-benar ditawarkan provider sesi; `setModel` divalidasi server):
+
+```sh
+export PIKUKA_TEAMS_FALLBACK_CHAIN="zai/glm-5.3-flash,opencode-go/deepseek-v4.1-flash,ollama-cloud/deepseek-v4.1-flash-1214"
+```
+
+```jsonc
+{ "fallbackChain": ["zai/glm-5.3-flash", "opencode-go/deepseek-v4.1-flash", "ollama-cloud/deepseek-v4.1-flash-1214"] }
+```
+
+(Contoh di atas adalah placeholder: ganti dengan id provider dan model persis seperti di katalog konfigurasi
+Roam kamu. Jika chain memakai `models` allowlist, setiap model chain juga harus ada di allowlist — jika tidak,
+`fallback` menolak, gagal tertutup.)
+
+Kapan `fallback` MENOLAK pindah (semuanya disengaja):
+
+- Worker masih `working` — run masih berjalan, hasilnya belum pasti.
+- Worker `stopped` — stop manual tidak pernah di-timpa.
+- Worker tidak `failed`, atau teks kegagalannya bukan kuota/limit pemakaian (mis. permission denied, error
+  tool, throttle transient "429/rate limit" yang memang di-retry native oleh run itu sendiri).
+- Model kini worker tidak ada di chain, atau sudah di entri terakhir (chain habis — lanjutkan manual).
+- Model chain berikutnya tidak lolos allowlist.
+- Sudah ada fallback sebelumnya yang resume-nya belum terlihat mulai (belum ada aktivitas percakapan lebih
+  baru) — mencegah pindah ganda dari satu kegagalan yang sama.
+
+Batas yang jujur: ini aksi di sisi lead (satu panggilan per kegagalan terverifikasi), bukan watcher otomatis —
+API publik Roam tidak memberi hook ke plugin untuk bereaksi saat laporan kegagalan datang. Worker tidak bisa
+menyembuhkan dirinya sendiri: setelah run gagal, worker tidak jalan, sehingga satu-satunya resume yang didukung
+API publik adalah lewat lead (`update` + `send`; input antre ke percakapan failed di-admit Roam sebagai
+"continue", kecuali karena stop/reset). Riwayat tidak dikirim ke provider lain di luar chain yang kamu
+otorisasi sendiri; tidak ada kredensial yang disimpan plugin.
+
 ## Fitur yang lulus uji runtime
 
 | Fitur | Status |
 |---|---|
 | `start`: worker dengan `provider`/`model`/`thinking` sendiri | Lulus |
 | Hasil worker kembali otomatis dan membangunkan lead idle | Lulus |
+| `fallback`: kuota terverifikasi → model chain berikutnya, worker yang sama, sekali | Lulus |
+| `fallback`: tolak non-kuota, stop manual, chain habis, allowlist, chain salah tulis | Lulus |
 | Lead tetap bisa menjawab pesan lain saat worker bekerja | Lulus |
 | `send`: follow-up ke worker; model pilihan tetap dipakai dan hasilnya membangunkan lead | Lulus |
 | `list`, `status`: state, model, lokasi, worktree, hasil | Lulus |
